@@ -1,30 +1,33 @@
 # Python 6-DOF Quadrotor UAV Simulator
 
-A lightweight, pure-Python (**NumPy + Matplotlib**) 6-DOF nonlinear quadrotor dynamics, flight control, and disturbance observer simulator.
+A lightweight, pure-Python (**NumPy + Matplotlib**) 6-DOF nonlinear quadrotor simulator with **PD**, **SMC**, **FTCSMC**, **LESO**, **Tanh-NLESO**, and automated unit tests.
 
-## Structure
+---
 
-```text
-uav-python-sim/
-├── .github/workflows/
-│   └── ci.yml           # Automated unit test workflow
-├── uav_sim/
-│   ├── __init__.py
-│   ├── dynamics.py      # 6-DOF nonlinear quadrotor plant & RK4 integrator
-│   ├── controllers.py   # Cascaded PD, SMC, and FTCSMC controllers
-│   └── observers.py     # LinearESO and smooth tanh NLESO observers
-├── scripts/
-│   ├── simulate.py            # Closed-loop 3D trajectory tracking demo
-│   └── compare_controllers.py # Benchmark PD vs SMC vs FTCSMC + NLESO
-├── tests/
-│   └── test_uav_sim.py  # Unit tests for tracking & observer convergence
-├── requirements.txt
-├── .gitignore
-├── LICENSE
-└── README.md
-```
+## 1. Module & I/O Specification
 
-## Getting Started
+| Module | File | Method / Formulation | Inputs (`in`) | Outputs (`out`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **6-DOF Plant & RK4** | `uav_sim/dynamics.py` | Newton–Euler + 4th-order Runge–Kutta | $x \in \mathbb{R}^{12}, u \in \mathbb{R}^4, \Delta t, d_{\text{ext}}$ | $\dot{x} \in \mathbb{R}^{12}$, $x_{k+1}$ |
+| **PD Controller** | `uav_sim/controllers.py` | Cascaded outer/inner PD | $x$, `ref_pos`, `ref_vel`, `ref_acc`, $\psi_d$ | $u = [T, \tau_\phi, \tau_\theta, \tau_\psi]^T$ |
+| **SMC Controller** | `uav_sim/controllers.py` | `tanh` boundary-layer SMC | $x$, `ref_pos`, `ref_vel`, `ref_acc`, $\psi_d$ | $u \in \mathbb{R}^4$ |
+| **FTCSMC Controller** | `uav_sim/controllers.py` | Bi-power fixed-time SMC + $-\hat{d}/m$ | $x$, `ref`, $\psi_d$, `params`, $\hat{d}$ | $u \in \mathbb{R}^4$ |
+| **LESO / Tanh-NLESO** | `uav_sim/observers.py` | 3rd-order extended state observer | $y \in \mathbb{R}^3, u_{\text{ch}}, \Delta t$ | $\hat{d} \in \mathbb{R}^3$ |
+| **Unit Tests** | `tests/test_uav_sim.py` | Hover convergence & NLESO accuracy | — | `unittest` pass/fail (`2/2` OK) |
+
+---
+
+## 2. Key Parameters
+
+| Parameter | Value | Description |
+| :--- | :--- | :--- |
+| $m, g$ | $1.2\text{ kg}, 9.81\text{ m/s}^2$ | Quadrotor mass & gravity |
+| $\omega_o, \gamma$ | $12.0\text{ rad/s}, 5.0$ | NLESO bandwidth & `tanh` gain |
+| $\Delta t$ | $0.005\text{ s}$ | RK4 simulation step size |
+
+---
+
+## 3. Run & Test Commands
 
 ```bash
 pip install -r requirements.txt
@@ -33,10 +36,5 @@ python scripts/compare_controllers.py
 python -m unittest discover -s tests -v
 ```
 
-## Author
-
-- **Sailaja Kolluru** ([@sailajasyam](https://github.com/sailajasyam))
-
 ## License
-
-MIT License — see [LICENSE](LICENSE).
+MIT License — **Sailaja Kolluru** ([@sailajasyam](https://github.com/sailajasyam)).
